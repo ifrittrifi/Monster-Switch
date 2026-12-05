@@ -18,6 +18,8 @@
 - Atas izin pengguna (repo private), C++ hasil rekompilasi disimpan di `generated/`.
 - Compile AArch64 (devkitA64) untuk sampel 55 file: lolos, 67 detik. Belum di-link.
 
+- Compile penuh AArch64 (dijalankan pengguna): 5500 dari 5500 objek, 4068 detik.
+
 ## Berikutnya
 1. Cari dan rekompilasi overlay.
 2. Link dengan ps2xRuntime dan boot di PC.
