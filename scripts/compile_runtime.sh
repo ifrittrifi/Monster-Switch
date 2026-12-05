@@ -10,7 +10,7 @@ tar -xJf generated/recompiled.tar.xz -C work/obj ./ps2_recompiled_functions.h ./
 R=work/PS2Recomp/ps2xRuntime
 I=work/PS2Recomp/ps2xIOP
 FLAGS="-std=gnu++20 -D_GNU_SOURCE -O1 -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
- -D__SWITCH__ -DUSE_SSE2NEON -I$DEVKITPRO/libnx/include -Iwork/sse2neon -Iwork/raylib/src -Iwork/obj
+ -D__SWITCH__ -DUSE_SSE2NEON -DPS2X_HAS_FFMPEG=0 -I$DEVKITPRO/libnx/include -Iwork/sse2neon -Iwork/raylib/src -Iwork/obj
  -I$R/include -I$R/include/runtime -I$R/src/lib -I$R/src/lib/Kernel -I$I/include -I$I/src"
 ok=0; bad=0
 while read -r f; do
