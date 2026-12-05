@@ -1,0 +1,16 @@
+# Perkembangan
+
+## 2026-12-05
+- ELF `SLPM_658.69`: MIPS, entry 0x100008, tanpa simbol, ada slot overlay.
+- PS2Recomp `ccc1655`: analyzer dan recompiler berhasil di-build (Linux).
+- Rekompilasi selesai: sekitar 4600 file di `output/` (140 MB), lokal saja.
+- 22.292 baris error `unhandled-instruction`. Terbanyak di sub_002C4454, sub_0023A070,
+  sub_0028269C. Dugaan: data terbaca sebagai kode; perlu peta fungsi Ghidra.
+- Cek sintaks sampel 20 file hasil: lolos. Belum di-link, belum dijalankan.
+- Workflow membuat NRO probe (bukan game).
+
+## Berikutnya
+1. Peta fungsi Ghidra, rekompilasi ulang.
+2. Cari dan rekompilasi overlay.
+3. Link dengan ps2xRuntime dan boot di PC.
+4. Port runtime ke libnx.

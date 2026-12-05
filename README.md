@@ -1,0 +1,16 @@
+# Monster-Switch
+
+Eksperimen rekompilasi statis game PS2 (`SLPM_658.69`) menuju homebrew Nintendo Switch.
+
+**Status: belum bisa dimainkan.** NRO dari workflow hanya probe yang memeriksa ELF.
+
+## Aturan
+Repo ini tidak memuat file game maupun C++ hasil rekompilasi. Gunakan disc milik sendiri.
+
+## Pakai
+- Rekompilasi lokal: `./scripts/recompile.sh /path/SLPM_658.69` (butuh git, cmake, g++)
+- NRO: tab Actions > Build NRO > artifact `monster-switch-probe`
+- Probe membaca `sdmc:/switch/monster-switch/SLPM_658.69`
+
+Alat: [PS2Recomp](https://github.com/ran-j/PS2Recomp) (GPL-3.0), diunduh oleh skrip.
+Lihat `docs/PROGRESS.md`.

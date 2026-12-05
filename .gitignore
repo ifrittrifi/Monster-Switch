@@ -1,0 +1,17 @@
+# Jangan pernah commit file game atau turunannya
+game/
+game_data/
+*.elf
+*.zip
+*.chd
+*.iso
+*.AFS
+*.IRX
+*.IMG
+SLPM_*
+output/
+work/
+*.nro
+*.nacp
+*.o
+probe/build/
