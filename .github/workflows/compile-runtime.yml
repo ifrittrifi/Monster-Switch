@@ -1,0 +1,15 @@
+name: Uji compile runtime
+on:
+  push:
+    paths: [scripts/compile_runtime.sh, .github/workflows/compile-runtime.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/compile_runtime.sh
