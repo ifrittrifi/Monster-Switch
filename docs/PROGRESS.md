@@ -9,6 +9,8 @@
 - Cek sintaks sampel 20 file hasil: lolos. Belum di-link, belum dijalankan.
 - Workflow membuat NRO probe (bukan game).
 
+- Dilaporkan pengguna: probe berjalan di Switch dan ELF terbaca.
+
 ## Berikutnya
 1. Peta fungsi Ghidra, rekompilasi ulang.
 2. Cari dan rekompilasi overlay.
