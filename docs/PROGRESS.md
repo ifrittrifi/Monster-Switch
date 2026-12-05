@@ -15,6 +15,9 @@
   sampai 0x23A208). Error `unhandled-instruction` turun dari 22.292 ke 0.
   Ketepatan batas fungsi belum teruji saat dijalankan.
 
+- Atas izin pengguna (repo private), C++ hasil rekompilasi disimpan di `generated/`.
+- Compile AArch64 (devkitA64) untuk sampel 55 file: lolos, 67 detik. Belum di-link.
+
 ## Berikutnya
 1. Cari dan rekompilasi overlay.
 2. Link dengan ps2xRuntime dan boot di PC.
