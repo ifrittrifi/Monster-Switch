@@ -24,6 +24,10 @@
 - Rencana tampilan: GS tetap CPU, hasil frame ditampilkan lewat ifrittrifi/MesaBO2-Switch
   (menggantikan raylib). Belum dikerjakan.
 
+- `switch/raylib_switch.cpp`: backend MesaBO2 + libnx (suara belum ada).
+- `build_nro.sh boot` berhasil di-link di CI: monster-switch-boot.nro. Belum diuji di konsol.
+- Mode `game` belum pernah dijalankan.
+
 ## Berikutnya
 1. Cari dan rekompilasi overlay.
 2. Link dengan ps2xRuntime dan boot di PC.
