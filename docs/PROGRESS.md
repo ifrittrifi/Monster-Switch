@@ -20,6 +20,10 @@
 
 - Compile penuh AArch64 (dijalankan pengguna): 5500 dari 5500 objek, 4068 detik.
 
+- Compile runtime (ps2xRuntime + ps2xIOP) AArch64: 75 dari 75, FFmpeg dimatikan.
+- Rencana tampilan: GS tetap CPU, hasil frame ditampilkan lewat ifrittrifi/MesaBO2-Switch
+  (menggantikan raylib). Belum dikerjakan.
+
 ## Berikutnya
 1. Cari dan rekompilasi overlay.
 2. Link dengan ps2xRuntime dan boot di PC.
