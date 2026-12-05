@@ -9,7 +9,7 @@ git clone -q https://github.com/ran-j/PS2Recomp work/PS2Recomp
 git -C work/PS2Recomp checkout -q ccc1655f4fe015b1615eb1a5d63e15acf6d69561
 git clone -q --depth 1 --branch v1.9.1 https://github.com/DLTcollab/sse2neon work/sse2neon
 R=work/PS2Recomp/ps2xRuntime
-export FLAGS="-std=c++20 -O1 -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE \
+export FLAGS="-std=gnu++20 -D_GNU_SOURCE -O1 -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE \
  -D__SWITCH__ -DUSE_SSE2NEON -I$DEVKITPRO/libnx/include -Iwork/sse2neon -Iwork/gen \
  -I$R/include -I$R/include/runtime -I$R/src/lib/Kernel -Iwork/PS2Recomp/ps2xIOP/include"
 find work/gen -name '*.cpp' | sort | awk -v s="$step" '(NR-1)%s==0' > work/files.txt
