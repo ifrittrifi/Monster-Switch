@@ -25,7 +25,7 @@
   (menggantikan raylib). Belum dikerjakan.
 
 - `switch/raylib_switch.cpp`: backend MesaBO2 + libnx (suara belum ada).
-- `build_nro.sh boot` berhasil di-link di CI: monster-switch-boot.nro. Belum diuji di konsol.
+- `build_nro.sh boot` berhasil di-link di CI: monster-switch-boot.nro. Diuji pengguna di konsol: layar magenta, 60 FPS.
 - Mode `game` belum pernah dijalankan.
 
 ## Berikutnya
