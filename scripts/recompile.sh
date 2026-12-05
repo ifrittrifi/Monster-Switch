@@ -19,5 +19,6 @@ cmake --build "$work/build" -j"$(nproc)"
 cp "$elf" "$work/game.elf"
 cd "$work"
 ./build/ps2xAnalyzer/ps2_analyzer game.elf config.toml > analyze.log
+python3 -I "$root/scripts/make_map.py" game.elf config.toml functions.csv
 ./build/ps2xRecomp/ps2_recomp config.toml > recomp.log 2>&1
 echo "Instruksi tak tertangani: $(grep -c '\[error\]' recomp.log || true)"

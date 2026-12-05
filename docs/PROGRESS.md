@@ -11,8 +11,11 @@
 
 - Dilaporkan pengguna: probe berjalan di Switch dan ELF terbaca.
 
+- Tanpa PC/Ghidra: `scripts/make_map.py` membuat peta heuristik (5499 fungsi, kode
+  sampai 0x23A208). Error `unhandled-instruction` turun dari 22.292 ke 0.
+  Ketepatan batas fungsi belum teruji saat dijalankan.
+
 ## Berikutnya
-1. Peta fungsi Ghidra, rekompilasi ulang.
-2. Cari dan rekompilasi overlay.
-3. Link dengan ps2xRuntime dan boot di PC.
-4. Port runtime ke libnx.
+1. Cari dan rekompilasi overlay.
+2. Link dengan ps2xRuntime dan boot di PC.
+3. Port runtime ke libnx.
