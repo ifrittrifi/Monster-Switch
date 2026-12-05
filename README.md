@@ -5,7 +5,8 @@ Eksperimen rekompilasi statis game PS2 (`SLPM_658.69`) menuju homebrew Nintendo 
 **Status: belum bisa dimainkan.** NRO dari workflow hanya probe yang memeriksa ELF.
 
 ## Aturan
-Repo ini tidak memuat file game maupun C++ hasil rekompilasi. Gunakan disc milik sendiri.
+`generated/` berisi C++ turunan kode game. **Repo ini harus tetap private**; jangan bagikan isinya
+atau hasil build-nya. ELF dan aset game tidak disimpan di sini. Gunakan disc milik sendiri.
 
 ## Pakai
 - Rekompilasi lokal: `./scripts/recompile.sh /path/SLPM_658.69` (butuh git, cmake, g++)
