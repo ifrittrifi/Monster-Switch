@@ -5,6 +5,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <atomic>
+#include <thread>
+#include <chrono>
 extern "C" {
 #include "raylib.h"
 }
@@ -16,6 +19,20 @@ constexpr int kScreenW = 1280, kScreenH = 720, kSlots = MESABO2_FRAMES_IN_FLIGHT
 __attribute__((constructor)) void openLog() {
     if (freopen("/switch/monster-switch/log.txt", "w", stdout)) setvbuf(stdout, nullptr, _IOLBF, 0);
     if (freopen("/switch/monster-switch/error.txt", "w", stderr)) setvbuf(stderr, nullptr, _IONBF, 0);
+    setenv("PS2X_PERF_LOG", "1", 1);
+}
+
+std::atomic<unsigned> frameCount{0}, uploadCount{0};
+
+// Tulis detak tiap 5 detik: membedakan game macet dari game yang hanya belum menggambar.
+void startWatchdog() {
+    std::thread([] {
+        for (int t = 5;; t += 5) {
+            std::this_thread::sleep_for(std::chrono::seconds(5));
+            fprintf(stderr, "[watchdog] t=%ds frame_ditampilkan=%u tekstur_diperbarui=%u\n", t,
+                    frameCount.load(), uploadCount.load());
+        }
+    }).detach();
 }
 
 MesaBo2Context ctx;
@@ -135,6 +152,7 @@ void InitWindow(int, int, const char *title) {
 #undef LOAD
     memoryProperties_ = (PFN_vkGetPhysicalDeviceMemoryProperties)ctx.gipa(ctx.instance, "vkGetPhysicalDeviceMemoryProperties");
     ready = true;
+    startWatchdog();
 }
 
 bool IsWindowReady(void) { return ready; }
@@ -165,6 +183,7 @@ Texture2D LoadTextureFromImage(Image image) {
 }
 void UpdateTexture(Texture2D, const void *data) {
     if (pixels) memcpy(pixels, data, (size_t)texW * texH * 4);
+    ++uploadCount;
 }
 void UnloadTexture(Texture2D) { free(pixels); pixels = nullptr; }
 
@@ -181,6 +200,7 @@ void DrawTriangle(Vector2, Vector2, Vector2, Color) {}
 
 void EndDrawing(void) {
     if (!ready) return;
+    ++frameCount;
     MesaBo2Frame f;
     if (mesabo2_begin_frame(&ctx, &f) != 0) return;
     mesabo2_clear(&ctx, &f, 0.0f, 0.0f, 0.0f, 1.0f);

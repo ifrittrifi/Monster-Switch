@@ -32,6 +32,9 @@
   `thmsgbx:4`. Ditambah patch mailbox IOP (diuji terpisah di Linux, belum di konsol).
 - Aset game dibaca dari `/switch/monster-switch/game/`.
 
+- Uji konsol setelah patch mailbox: peringatan `thmsgbx` hilang, log berhenti setelah IRX id=12 tanpa error.
+  Ditambah watchdog 5 detik + PS2X_PERF_LOG untuk membedakan macet dan belum menggambar.
+
 ## Berikutnya
 1. Cari dan rekompilasi overlay.
 2. Link dengan ps2xRuntime dan boot di PC.
