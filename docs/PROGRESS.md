@@ -35,6 +35,9 @@
 - Uji konsol setelah patch mailbox: peringatan `thmsgbx` hilang, log berhenti setelah IRX id=12 tanpa error.
   Ditambah watchdog 5 detik + PS2X_PERF_LOG untuk membedakan macet dan belum menggambar.
 
+- Uji konsol (build game): game berjalan 15+ detik, host 60 FPS, guest sekitar 38 vsync/detik, 0 frame hitam,
+  tekstur diperbarui tiap frame. Thread watchdog sebelumnya memang penyebab terminate.
+
 ## Berikutnya
 1. Cari dan rekompilasi overlay.
 2. Link dengan ps2xRuntime dan boot di PC.
