@@ -24,15 +24,15 @@ __attribute__((constructor)) void openLog() {
 
 std::atomic<unsigned> frameCount{0}, uploadCount{0};
 
-// Tulis detak tiap 5 detik: membedakan game macet dari game yang hanya belum menggambar.
-void startWatchdog() {
-    std::thread([] {
-        for (int t = 5;; t += 5) {
-            std::this_thread::sleep_for(std::chrono::seconds(5));
-            fprintf(stderr, "[watchdog] t=%ds frame_ditampilkan=%u tekstur_diperbarui=%u\n", t,
-                    frameCount.load(), uploadCount.load());
-        }
-    }).detach();
+// Detak tiap 5 detik dari loop tampilan (tanpa thread tambahan).
+void heartbeat() {
+    static u64 last = armGetSystemTick();
+    static int t = 0;
+    const u64 now = armGetSystemTick();
+    if (now - last < 5 * armGetSystemTickFreq()) return;
+    last = now;
+    t += 5;
+    fprintf(stderr, "[detak] t=%ds frame_ditampilkan=%u tekstur_diperbarui=%u\n", t, frameCount.load(), uploadCount.load());
 }
 
 MesaBo2Context ctx;
@@ -152,7 +152,6 @@ void InitWindow(int, int, const char *title) {
 #undef LOAD
     memoryProperties_ = (PFN_vkGetPhysicalDeviceMemoryProperties)ctx.gipa(ctx.instance, "vkGetPhysicalDeviceMemoryProperties");
     ready = true;
-    startWatchdog();
 }
 
 bool IsWindowReady(void) { return ready; }
@@ -201,6 +200,7 @@ void DrawTriangle(Vector2, Vector2, Vector2, Color) {}
 void EndDrawing(void) {
     if (!ready) return;
     ++frameCount;
+    heartbeat();
     MesaBo2Frame f;
     if (mesabo2_begin_frame(&ctx, &f) != 0) return;
     mesabo2_clear(&ctx, &f, 0.0f, 0.0f, 0.0f, 1.0f);
