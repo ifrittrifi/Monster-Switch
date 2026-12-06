@@ -1,0 +1,32 @@
+diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
+index e60e0ba..99a0f87 100644
+--- a/ps2xRuntime/src/lib/ps2_runtime.cpp
++++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
+@@ -89,6 +89,11 @@ struct ProgramHeader
+     uint32_t align;
+ };
+ 
++std::atomic<uint32_t> g_ps2DebugPcRing[256];
++std::atomic<uint32_t> g_ps2DebugPcNext{0};
++extern "C" uint32_t ps2_debug_pc_sample(uint32_t index) { return g_ps2DebugPcRing[index & 255u].load(std::memory_order_relaxed); }
++extern "C" uint32_t ps2_debug_pc_count(void) { return g_ps2DebugPcNext.load(std::memory_order_relaxed); }
++
+ namespace
+ {
+     constexpr uint32_t kGuestHeapDefaultBase = 0x00100000u;
+@@ -104,6 +109,7 @@ namespace
+     constexpr uint32_t EXCEPTION_VECTOR_TLB_REFILL = 0x80000000u;
+     constexpr uint32_t EXCEPTION_VECTOR_BOOT = 0xBFC00200u;
+ 
++
+     struct DispatchHistory
+     {
+         std::array<uint32_t, 64> pcs{};
+@@ -157,6 +163,7 @@ namespace
+ 
+     void pushDispatchPc(uint32_t pc)
+     {
++        g_ps2DebugPcRing[g_ps2DebugPcNext.fetch_add(1u, std::memory_order_relaxed) & 255u].store(pc, std::memory_order_relaxed);
+         DispatchHistory &h = g_dispatchHistory;
+         h.pcs[h.next] = pc;
+         h.next = (h.next + 1u) % static_cast<uint32_t>(h.pcs.size());

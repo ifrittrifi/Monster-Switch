@@ -25,6 +25,33 @@ __attribute__((constructor)) void openLog() {
 std::atomic<unsigned> frameCount{0}, uploadCount{0};
 
 // Detak tiap 5 detik dari loop tampilan (tanpa thread tambahan).
+extern "C" uint32_t ps2_debug_pc_sample(uint32_t);
+extern "C" uint32_t ps2_debug_pc_count(void);
+
+// Fungsi guest yang paling sering dipanggil sejak detak terakhir (petunjuk loop tunggu).
+void printHotFunctions() {
+    static uint32_t prev = 0;
+    const uint32_t now = ps2_debug_pc_count();
+    uint32_t n = now - prev > 256 ? 256 : now - prev;
+    prev = now;
+    uint32_t pcs[256], cnt[256], used = 0;
+    for (uint32_t i = 0; i < n; ++i) {
+        const uint32_t pc = ps2_debug_pc_sample(now - 1 - i);
+        uint32_t k = 0;
+        while (k < used && pcs[k] != pc) ++k;
+        if (k == used) { pcs[used] = pc; cnt[used++] = 0; }
+        ++cnt[k];
+    }
+    for (int top = 0; top < 5 && used; ++top) {
+        uint32_t b = 0;
+        for (uint32_t k = 1; k < used; ++k) if (cnt[k] > cnt[b]) b = k;
+        fprintf(stderr, "  [fungsi] 0x%08x x%u\n", pcs[b], cnt[b]);
+        cnt[b] = 0;
+        if (--used != b) { pcs[b] = pcs[used]; cnt[b] = cnt[used]; }
+    }
+    fprintf(stderr, "  [dispatch_total] %u\n", now);
+}
+
 void heartbeat() {
     static u64 last = armGetSystemTick();
     static int t = 0;
@@ -33,6 +60,7 @@ void heartbeat() {
     last = now;
     t += 5;
     fprintf(stderr, "[detak] t=%ds frame_ditampilkan=%u tekstur_diperbarui=%u\n", t, frameCount.load(), uploadCount.load());
+    printHotFunctions();
 }
 
 MesaBo2Context ctx;
