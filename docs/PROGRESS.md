@@ -28,6 +28,10 @@
 - `build_nro.sh boot` berhasil di-link di CI: monster-switch-boot.nro. Diuji pengguna di konsol: layar magenta, 60 FPS.
 - Mode `game` belum pernah dijalankan.
 
+- NRO `game` (42 MB) ter-build dan boot di konsol: modul IOP termuat, berhenti di
+  `thmsgbx:4`. Ditambah patch mailbox IOP (diuji terpisah di Linux, belum di konsol).
+- Aset game dibaca dari `/switch/monster-switch/game/`.
+
 ## Berikutnya
 1. Cari dan rekompilasi overlay.
 2. Link dengan ps2xRuntime dan boot di PC.

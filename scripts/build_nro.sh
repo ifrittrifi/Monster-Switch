@@ -13,6 +13,7 @@ git clone -q --depth 1 --branch v1.9.1 https://github.com/DLTcollab/sse2neon wor
 git clone -q --depth 1 --branch 5.5 https://github.com/raysan5/raylib work/raylib
 MESA_SDK=$(sh work/mesabo2/tools/fetch-sdk.sh "$PWD/work/sdk" | tail -n1 | cut -d= -f2-)
 
+git -C work/PS2Recomp apply "$PWD/switch/patches/iop-mailbox.patch"
 R=work/PS2Recomp/ps2xRuntime
 I=work/PS2Recomp/ps2xIOP
 export CXX=$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++
@@ -30,7 +31,7 @@ export -f compile
 echo "== runtime"
 find $R/src/lib $I/src -name '*.cpp' ! -name '*android*' ! -name '*vita*' ! -name '*debug_panel*' |
   xargs -P "$(nproc)" -I{} bash -c 'compile "$1" "work/obj/$(echo "$1" | tr / _).o"' _ {}
-$CXX $FLAGS -DPS2X_DEFAULT_BOOT_ELF='"/switch/monster-switch/SLPM_658.69"' -c $R/src/main.cpp -o work/obj/main.o
+$CXX $FLAGS -DPS2X_DEFAULT_BOOT_ELF='"/switch/monster-switch/game/SLPM_658.69"' -c $R/src/main.cpp -o work/obj/main.o
 $CXX $FLAGS $VKFLAGS -c switch/raylib_switch.cpp -o work/obj/raylib_switch.o
 $CXX $FLAGS $VKFLAGS -c work/mesabo2/src/mesabo2.cpp -o work/obj/mesabo2.o
 $CXX $FLAGS $VKFLAGS -c work/mesabo2/src/guard.cpp -o work/obj/guard.o

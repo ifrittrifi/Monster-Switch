@@ -4,7 +4,7 @@
 #include <string.h>
 #include <switch.h>
 
-#define ELF_PATH "sdmc:/switch/monster-switch/SLPM_658.69"
+#define ELF_PATH "sdmc:/switch/monster-switch/game/SLPM_658.69"
 
 static void check(void) {
     uint8_t h[52];

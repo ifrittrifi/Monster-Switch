@@ -11,7 +11,7 @@ atau hasil build-nya. ELF dan aset game tidak disimpan di sini. Gunakan disc mil
 ## Pakai
 - Rekompilasi lokal: `./scripts/recompile.sh /path/SLPM_658.69` (butuh git, cmake, g++)
 - NRO: tab Actions > Build NRO > artifact `monster-switch-probe`
-- Probe membaca `sdmc:/switch/monster-switch/SLPM_658.69`
+- Probe membaca `sdmc:/switch/monster-switch/game/SLPM_658.69`
 
 Alat: [PS2Recomp](https://github.com/ran-j/PS2Recomp) (GPL-3.0), diunduh oleh skrip.
 Lihat `docs/PROGRESS.md`.

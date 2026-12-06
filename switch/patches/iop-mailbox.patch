@@ -1,0 +1,207 @@
+diff --git a/ps2xIOP/src/emulator/core/iop_kernel.cpp b/ps2xIOP/src/emulator/core/iop_kernel.cpp
+index 7a8f856..5ef2c7b 100644
+--- a/ps2xIOP/src/emulator/core/iop_kernel.cpp
++++ b/ps2xIOP/src/emulator/core/iop_kernel.cpp
+@@ -28,6 +28,8 @@ namespace ps2x::iop::detail
+         m_threads.clear();
+         m_semaphores.clear();
+         m_eventFlags.clear();
++        m_mailboxes.clear();
++        m_nextMailboxId = 1;
+         m_nextThreadId = 1;
+         m_nextSemaphoreId = 1;
+         m_nextEventFlagId = 1;
+@@ -166,7 +168,8 @@ namespace ps2x::iop::detail
+             if (it->second.state == IopThreadState::Sleep ||
+                 it->second.state == IopThreadState::Delay ||
+                 it->second.state == IopThreadState::Semaphore ||
+-                it->second.state == IopThreadState::EventFlag)
++                it->second.state == IopThreadState::EventFlag ||
++                it->second.state == IopThreadState::Mailbox)
+             {
+                 it->second.state = IopThreadState::Ready;
+             }
+@@ -324,6 +327,7 @@ namespace ps2x::iop::detail
+         case IopThreadState::Delay:
+         case IopThreadState::Semaphore:
+         case IopThreadState::EventFlag:
++        case IopThreadState::Mailbox:
+             status = 0x04u;
+             break;
+         case IopThreadState::Suspended:
+@@ -346,6 +350,7 @@ namespace ps2x::iop::detail
+         m_memory.write32(outputAddress + 36u, thread.state == IopThreadState::Sleep ? 1u : thread.state == IopThreadState::Delay   ? 2u
+                                                                                        : thread.state == IopThreadState::Semaphore ? 3u
+                                                                                        : thread.state == IopThreadState::EventFlag ? 4u
++                                                                                       : thread.state == IopThreadState::Mailbox   ? 5u
+                                                                                                                                    : 0u);
+         m_memory.write32(outputAddress + 40u, static_cast<uint32_t>(thread.waitId));
+         m_memory.write32(outputAddress + 44u, static_cast<uint32_t>(thread.wakeupCount));
+@@ -453,6 +458,98 @@ namespace ps2x::iop::detail
+         }
+     }
+ 
++    bool IopKernel::dispatchMailboxImport(uint16_t ordinal, IopCpuState &cpu)
++    {
++        constexpr int32_t kUnknownMailbox = -410;
++        constexpr int32_t kNoMessage = -424;
++        constexpr int32_t kWaitDeleted = -425;
++        const auto setV0 = [&](int32_t value)
++        {
++            cpu.gpr[2] = static_cast<uint32_t>(value);
++        };
++
++        if (ordinal == 4) // CreateMbx(iop_mbx_t *)
++        {
++            const int id = static_cast<int>(m_nextMailboxId++);
++            Mailbox &box = m_mailboxes[id];
++            box.attr = m_memory.read32(cpu.gpr[4] + 0u);
++            box.option = m_memory.read32(cpu.gpr[4] + 4u);
++            setV0(id);
++            return true;
++        }
++        if (ordinal < 5 || ordinal > 9)
++            return false;
++
++        // Receive/Poll take (void **out, id); the others take (id, ...).
++        const int id = static_cast<int>(ordinal >= 8 ? cpu.gpr[5] : cpu.gpr[4]);
++        const auto it = m_mailboxes.find(id);
++        if (it == m_mailboxes.end())
++        {
++            setV0(kUnknownMailbox);
++            return true;
++        }
++        Mailbox &box = it->second;
++        setV0(0);
++
++        if (ordinal == 5) // DeleteMbx
++        {
++            for (auto &[threadId, thread] : m_threads)
++            {
++                if (thread.state != IopThreadState::Mailbox || thread.waitId != id)
++                    continue;
++                thread.cpu.gpr[2] = static_cast<uint32_t>(kWaitDeleted);
++                thread.state = IopThreadState::Ready;
++                thread.waitId = 0;
++            }
++            m_mailboxes.erase(it);
++        }
++        else if (ordinal == 6 || ordinal == 7) // SendMbx / iSendMbx
++        {
++            const uint32_t message = cpu.gpr[5];
++            IopThread *best = nullptr;
++            for (auto &[threadId, thread] : m_threads)
++            {
++                if (thread.state != IopThreadState::Mailbox || thread.waitId != id)
++                    continue;
++                if (best == nullptr || thread.priority < best->priority)
++                    best = &thread;
++            }
++            if (best != nullptr)
++            {
++                m_memory.write32(best->waitResultAddress, message);
++                best->cpu.gpr[2] = 0u;
++                best->state = IopThreadState::Ready;
++                best->waitId = 0;
++                best->waitResultAddress = 0;
++            }
++            else if ((box.attr & 4u) != 0u) // MBA_MSPRI: lowest priority byte first
++            {
++                auto position = box.messages.begin();
++                const uint32_t priority = m_memory.read32(message + 4u) & 0xFFu;
++                while (position != box.messages.end() && (m_memory.read32(*position + 4u) & 0xFFu) <= priority)
++                    ++position;
++                box.messages.insert(position, message);
++            }
++            else
++                box.messages.push_back(message);
++        }
++        else if (!box.messages.empty()) // ReceiveMbx / PollMbx
++        {
++            m_memory.write32(cpu.gpr[4], box.messages.front());
++            box.messages.pop_front();
++        }
++        else if (ordinal == 9)
++            setV0(kNoMessage);
++        else if (m_currentThread != nullptr)
++        {
++            m_currentThread->state = IopThreadState::Mailbox;
++            m_currentThread->waitId = id;
++            m_currentThread->waitResultAddress = cpu.gpr[4];
++            cpu.yielded = true;
++        }
++        return true;
++    }
++
+     void IopKernel::wakeOneSemaphore(int id)
+     {
+         IopThread *best = nullptr;
+diff --git a/ps2xIOP/src/emulator/core/iop_kernel.h b/ps2xIOP/src/emulator/core/iop_kernel.h
+index 96a5dd2..6329909 100644
+--- a/ps2xIOP/src/emulator/core/iop_kernel.h
++++ b/ps2xIOP/src/emulator/core/iop_kernel.h
+@@ -4,6 +4,7 @@
+ 
+ #include <cstddef>
+ #include <cstdint>
++#include <deque>
+ #include <map>
+ 
+ namespace ps2x::iop::detail
+@@ -19,6 +20,7 @@ namespace ps2x::iop::detail
+         Delay,
+         Semaphore,
+         EventFlag,
++        Mailbox,
+         Suspended,
+         Dead,
+     };
+@@ -59,6 +61,8 @@ namespace ps2x::iop::detail
+         [[nodiscard]] bool dispatchSemaphoreImport(uint16_t ordinal, IopCpuState &cpu);
+         [[nodiscard]] bool dispatchEventImport(uint16_t ordinal, IopCpuState &cpu);
+ 
++        [[nodiscard]] bool dispatchMailboxImport(uint16_t ordinal, IopCpuState &cpu);
++
+         [[nodiscard]] int createInternalEventFlag(uint32_t attr, uint32_t option, uint32_t bits);
+         [[nodiscard]] bool setInternalEventFlag(int id, uint32_t bits);
+ 
+@@ -106,6 +110,13 @@ namespace ps2x::iop::detail
+             uint32_t option = 0;
+         };
+ 
++        struct Mailbox
++        {
++            uint32_t attr = 0;
++            uint32_t option = 0;
++            std::deque<uint32_t> messages; // guest addresses of the queued messages
++        };
++
+         [[nodiscard]] bool referThreadStatus(int id, uint32_t outputAddress);
+         void wakeOneSemaphore(int id);
+         [[nodiscard]] static bool eventSatisfied(const EventFlag &event, uint32_t bits, uint32_t mode);
+@@ -117,6 +128,8 @@ namespace ps2x::iop::detail
+         bool m_maybeDeadThreads = false;
+         std::map<int, Semaphore> m_semaphores;
+         std::map<int, EventFlag> m_eventFlags;
++        std::map<int, Mailbox> m_mailboxes;
++        uint32_t m_nextMailboxId = 1;
+         uint32_t m_nextThreadId = 1;
+         uint32_t m_nextSemaphoreId = 1;
+         uint32_t m_nextEventFlagId = 1;
+diff --git a/ps2xIOP/src/emulator/iop_emulator.cpp b/ps2xIOP/src/emulator/iop_emulator.cpp
+index 0baa4ca..cf4ee18 100644
+--- a/ps2xIOP/src/emulator/iop_emulator.cpp
++++ b/ps2xIOP/src/emulator/iop_emulator.cpp
+@@ -303,6 +303,12 @@ namespace ps2x::iop::detail
+                            ? ImportDisposition::Handled
+                            : ImportDisposition::Missing;
+             }
++            if (iequals(call.library, "thmsgbx"))
++            {
++                return kernel.dispatchMailboxImport(call.ordinal, cpu)
++                           ? ImportDisposition::Handled
++                           : ImportDisposition::Missing;
++            }
+             if (iequals(call.library, "thevent"))
+             {
+                 return kernel.dispatchEventImport(call.ordinal, cpu)
