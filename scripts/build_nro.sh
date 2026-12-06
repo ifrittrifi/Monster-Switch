@@ -19,7 +19,7 @@ I=work/PS2Recomp/ps2xIOP
 export CXX=$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++
 CC=$DEVKITPRO/devkitA64/bin/aarch64-none-elf-gcc
 ARCH="-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE"
-export FLAGS="-std=gnu++20 -D_GNU_SOURCE -O1 $ARCH -D__SWITCH__ -DUSE_SSE2NEON -DPS2X_HAS_FFMPEG=0
+export FLAGS="-std=gnu++20 -D_GNU_SOURCE -O1 $ARCH -D__SWITCH__ -DUSE_SSE2NEON -DPS2X_HAS_FFMPEG=0 -DPS2_RUNTIME_LOGS=1
  -I$DEVKITPRO/libnx/include -Iwork/sse2neon -Iwork/raylib/src -Iwork/gen
  -I$R/include -I$R/include/runtime -I$R/src/lib -I$R/src/lib/Kernel -I$I/include -I$I/src"
 VKFLAGS="-I$MESA_SDK/include -Iwork/mesabo2/include -DVK_NO_PROTOTYPES -DVK_USE_PLATFORM_VI_NN"

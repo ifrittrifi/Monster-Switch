@@ -41,6 +41,10 @@
 - Layar pink = belum ada frame. Sampel fungsi menunjukkan game berputar di `_lf_bind` (0x205278), menunggu
   server RPC 0x80000006 (LOADFILE BIOS) yang tidak ada di IOP. Patch `loadfile-service` menjawab sukses (sementara).
 
+- Setelah LOADFILE: game memuat IRX 13-14, loop utama 60 vsync/detik, semua frame hitam, thread 1 selesai
+  (ra=0 dari 0x14e94c, fungsi init GS 0x14e8a0). Fungsi berulang hanya handler vblank. Mengaktifkan
+  PS2_RUNTIME_LOGS untuk melihat panggilan CD, file, TTY.
+
 ## Berikutnya
 1. Cari dan rekompilasi overlay.
 2. Link dengan ps2xRuntime dan boot di PC.
