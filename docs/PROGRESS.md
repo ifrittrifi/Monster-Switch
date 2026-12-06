@@ -38,6 +38,9 @@
 - Uji konsol (build game): game berjalan 15+ detik, host 60 FPS, guest sekitar 38 vsync/detik, 0 frame hitam,
   tekstur diperbarui tiap frame. Thread watchdog sebelumnya memang penyebab terminate.
 
+- Layar pink = belum ada frame. Sampel fungsi menunjukkan game berputar di `_lf_bind` (0x205278), menunggu
+  server RPC 0x80000006 (LOADFILE BIOS) yang tidak ada di IOP. Patch `loadfile-service` menjawab sukses (sementara).
+
 ## Berikutnya
 1. Cari dan rekompilasi overlay.
 2. Link dengan ps2xRuntime dan boot di PC.
