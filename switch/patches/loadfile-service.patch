@@ -11,34 +11,36 @@ index 660c9b8..c324ba5 100644
  )
  
 diff --git a/ps2xIOP/src/iop_subsystem.cpp b/ps2xIOP/src/iop_subsystem.cpp
-index 58ae756..ad91740 100644
+index 58ae756..918f19f 100644
 --- a/ps2xIOP/src/iop_subsystem.cpp
 +++ b/ps2xIOP/src/iop_subsystem.cpp
-@@ -23,6 +23,7 @@ namespace ps2x::iop
+@@ -23,6 +23,8 @@ namespace ps2x::iop
              coreServices.emplace_back(detail::createMcservService(host));
              coreServices.emplace_back(detail::createDbcmanService(host));
              coreServices.emplace_back(detail::createLibSdService(host));
 +            coreServices.emplace_back(detail::createLoadFileService(host));
++            coreServices.emplace_back(detail::createBiosStubService(host));
              refreshServiceModuleKeys();
              rebuildRoutes();
          }
 diff --git a/ps2xIOP/src/module_factories.h b/ps2xIOP/src/module_factories.h
-index f0da295..d6d1171 100644
+index f0da295..aed929f 100644
 --- a/ps2xIOP/src/module_factories.h
 +++ b/ps2xIOP/src/module_factories.h
-@@ -6,5 +6,6 @@ namespace ps2x::iop::detail
+@@ -6,5 +6,7 @@ namespace ps2x::iop::detail
  {
      std::unique_ptr<IopService> createDbcmanService(IopHost &host);
      std::unique_ptr<IopService> createLibSdService(IopHost &host);
 +    std::unique_ptr<IopService> createLoadFileService(IopHost &host);
++    std::unique_ptr<IopService> createBiosStubService(IopHost &host);
      std::unique_ptr<IopService> createMcservService(IopHost &host);
  }
 diff --git a/ps2xIOP/src/modules/loadfile.cpp b/ps2xIOP/src/modules/loadfile.cpp
 new file mode 100644
-index 0000000..be90a8e
+index 0000000..053b358
 --- /dev/null
 +++ b/ps2xIOP/src/modules/loadfile.cpp
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,149 @@
 +#include "module_factories.h"
 +#include "rpc_reply.h"
 +
@@ -118,6 +120,69 @@ index 0000000..be90a8e
 +            std::mutex m_mutex;
 +            uint32_t m_logCount = 0u;
 +        };
++
++        // Layanan BIOS lain (fileio, iopheap, cdvd, pad) yang belum punya implementasi:
++        // dijawab "sukses" supaya game tidak menunggu selamanya, dan setiap panggilan dicatat.
++        class BiosStubService final : public IopService
++        {
++        public:
++            explicit BiosStubService(IopHost &host) : m_host(host) {}
++            [[nodiscard]] std::string_view name() const override { return "bios-stub"; }
++            [[nodiscard]] std::span<const uint32_t> sids() const override { return kSids; }
++            void reset() override
++            {
++                std::lock_guard<std::mutex> lock(m_mutex);
++                m_logCount = 0u;
++                m_heap = 0x00180000u;
++                m_fd = 3u;
++            }
++
++            [[nodiscard]] RpcResult handleRpc(const RpcRequest &request) override
++            {
++                RpcResult result;
++                bool mine = false;
++                for (uint32_t s : kSids)
++                    mine = mine || s == request.sid;
++                if (!mine)
++                    return result;
++                result.handled = true;
++                result.resultAddress = request.receive.address;
++
++                std::array<uint32_t, 4> reply{};
++                bool log = false;
++                {
++                    std::lock_guard<std::mutex> lock(m_mutex);
++                    log = m_logCount++ < 64u;
++                    if (request.sid == 0x80000003u && request.function == 1u) // AllocIopHeap
++                    {
++                        reply[0] = m_heap;
++                        m_heap += 0x1000u;
++                    }
++                    else if (request.sid == 0x80000001u && request.function == 0u) // open
++                        reply[0] = m_fd++;
++                }
++                if (log)
++                    std::fprintf(stderr, "[bios-stub] sid=0x%08x fungsi=0x%x kirim=%u terima=%u\n",
++                                 request.sid, request.function, request.send.size, request.receive.size);
++                (void)writeRpcWords(m_host, request.receive, reply);
++                return result;
++            }
++
++        private:
++            static constexpr std::array<uint32_t, 9> kSids{
++                0x80000001u, 0x80000003u, 0x80000100u, 0x80000592u, 0x80000593u,
++                0x80000595u, 0x80000597u, 0x8000059Cu, 0x80000594u};
++            IopHost &m_host;
++            std::mutex m_mutex;
++            uint32_t m_logCount = 0u;
++            uint32_t m_heap = 0x00180000u;
++            uint32_t m_fd = 3u;
++        };
++    }
++
++    std::unique_ptr<IopService> createBiosStubService(IopHost &host)
++    {
++        return std::make_unique<BiosStubService>(host);
 +    }
 +
 +    std::unique_ptr<IopService> createLoadFileService(IopHost &host)

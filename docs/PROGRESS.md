@@ -49,3 +49,6 @@
 1. Cari dan rekompilasi overlay.
 2. Link dengan ps2xRuntime dan boot di PC.
 3. Port runtime ke libnx.
+
+## 2026-12-06
+- Setelah GsSetCrt + satu DMA GIF game idle. Ditambah: dump thread/semaphore/event flag di detak, dan layanan stub BIOS (fileio 0x80000001, iopheap 0x80000003, pad 0x80000100, cdvd 0x80000592-59C) yang menjawab sukses dan mencatat `[bios-stub]`.
