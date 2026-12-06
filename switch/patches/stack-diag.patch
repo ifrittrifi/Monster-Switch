@@ -1,0 +1,28 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 2ded06e..f7f903b 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -253,6 +253,23 @@ void EeScheduler::run()
+                 std::cerr << "[EeScheduler] thread " << running->id << " reached pc=0 from branch_pc=0x" << std::hex
+                       << context.branch_pc << " ra=0x" << getRegU32(&context, 31) << std::dec
+                       << "; treating as thread exit" << std::endl;
++            if (running->id > 0)
++            {
++                const uint32_t sp0 = getRegU32(&context, 29);
++                std::cerr << "[EeScheduler] sp=0x" << std::hex << sp0 << " stack=0x" << running->stack << " size=0x"
++                          << running->stackSize << " gp=0x" << running->gp << std::dec << std::endl;
++                const uint8_t *ram = m_runtime.memory().getRDRAM();
++                if (ram && sp0 >= 0x40u && sp0 < 0x01fffff0u)
++                {
++                    for (int32_t off = -0x30; off <= 0x30; off += 8)
++                    {
++                        uint64_t v = 0;
++                        std::memcpy(&v, ram + (sp0 + off), 8);
++                        std::cerr << "  [stack] sp" << (off < 0 ? "-0x" : "+0x") << std::hex << (off < 0 ? -off : off)
++                                  << " = 0x" << v << std::dec << std::endl;
++                    }
++                }
++            }
+             makeDormant(*running);
+             m_currentThreadId = 0;
+             copyMainContextToRuntime();

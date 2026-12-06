@@ -1,8 +1,8 @@
 diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
-index e60e0ba..b6a1ea7 100644
+index e60e0ba..cb82a8a 100644
 --- a/ps2xRuntime/src/lib/ps2_runtime.cpp
 +++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
-@@ -89,6 +89,25 @@ struct ProgramHeader
+@@ -89,6 +89,27 @@ struct ProgramHeader
      uint32_t align;
  };
  
@@ -19,6 +19,8 @@ index e60e0ba..b6a1ea7 100644
 +    for (const auto &t : snap.threads)
 +        fprintf(stderr, "  [thread] id=%d status=%d wait=%d waitId=%d pc=0x%08x ra=0x%08x entry=0x%08x prio=%d susp=%d\n",
 +                t.id, (int)t.status, (int)t.waitReason, t.waitId, t.pc, t.ra, t.entry, t.currentPriority, t.suspendCount);
++    for (const auto &t : snap.threads)
++        fprintf(stderr, "  [thread] id=%d sp=0x%08x stack=0x%08x size=0x%x gp=0x%08x\n", t.id, t.sp, t.stack, t.stackSize, t.gp);
 +    for (const auto &m : snap.semaphores)
 +        fprintf(stderr, "  [sema] id=%d count=%d max=%d waiters=%u\n", m.id, m.count, m.maxCount, m.waiters);
 +    for (const auto &e : snap.eventFlags)
@@ -28,7 +30,7 @@ index e60e0ba..b6a1ea7 100644
  namespace
  {
      constexpr uint32_t kGuestHeapDefaultBase = 0x00100000u;
-@@ -104,6 +123,7 @@ namespace
+@@ -104,6 +125,7 @@ namespace
      constexpr uint32_t EXCEPTION_VECTOR_TLB_REFILL = 0x80000000u;
      constexpr uint32_t EXCEPTION_VECTOR_BOOT = 0xBFC00200u;
  
@@ -36,7 +38,7 @@ index e60e0ba..b6a1ea7 100644
      struct DispatchHistory
      {
          std::array<uint32_t, 64> pcs{};
-@@ -157,6 +177,7 @@ namespace
+@@ -157,6 +179,7 @@ namespace
  
      void pushDispatchPc(uint32_t pc)
      {
@@ -44,7 +46,7 @@ index e60e0ba..b6a1ea7 100644
          DispatchHistory &h = g_dispatchHistory;
          h.pcs[h.next] = pc;
          h.next = (h.next + 1u) % static_cast<uint32_t>(h.pcs.size());
-@@ -2488,6 +2509,7 @@ void PS2Runtime::run()
+@@ -2488,6 +2511,7 @@ void PS2Runtime::run()
          ThreadNaming::SetCurrentThreadName("GameThread");
          try
          {

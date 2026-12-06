@@ -52,3 +52,4 @@
 
 ## 2026-12-06
 - Setelah GsSetCrt + satu DMA GIF game idle. Ditambah: dump thread/semaphore/event flag di detak, dan layanan stub BIOS (fileio 0x80000001, iopheap 0x80000003, pad 0x80000100, cdvd 0x80000592-59C) yang menjawab sukses dan mencatat `[bios-stub]`.
+- Log dengan dump thread: thread utama (entry 0x100008) keluar di 0x14E8A0 karena `ld $ra,0($sp)` membaca 0 (stack tertimpa atau sp salah). Thread 2 (entry 0x237fd0) menunggu semaphore 3, normal. Ditambah diagnosis sp/stack dan isi stack saat thread keluar (stack-diag.patch).
