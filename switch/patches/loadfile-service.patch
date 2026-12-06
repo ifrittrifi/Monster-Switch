@@ -35,10 +35,10 @@ index f0da295..d6d1171 100644
  }
 diff --git a/ps2xIOP/src/modules/loadfile.cpp b/ps2xIOP/src/modules/loadfile.cpp
 new file mode 100644
-index 0000000..bac3ee3
+index 0000000..be90a8e
 --- /dev/null
 +++ b/ps2xIOP/src/modules/loadfile.cpp
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,86 @@
 +#include "module_factories.h"
 +#include "rpc_reply.h"
 +
@@ -46,6 +46,7 @@ index 0000000..bac3ee3
 +#include <cstdint>
 +#include <cstdio>
 +#include <mutex>
++#include <string>
 +
 +namespace ps2x::iop::detail
 +{
@@ -81,17 +82,33 @@ index 0000000..bac3ee3
 +                result.handled = true;
 +                result.resultAddress = request.receive.address;
 +
++                // Fungsi 0 memuat modul: kata pertama jawaban adalah ID modul (> 0). Modul IOP sudah
++                // ditangani emulator, jadi di sini cukup mengaku berhasil. Fungsi 0xFF menanyakan versi.
++                std::string path;
++                if (request.send.address != 0u && request.send.size != 0u)
++                {
++                    char text[64] = {};
++                    const uint32_t count = request.send.size < 63u ? request.send.size : 63u;
++                    if (m_host.readGuest(request.send.address, text, count))
++                    {
++                        for (uint32_t i = 0; i < count && text[i] >= 0x20 && text[i] < 0x7f; ++i)
++                            path.push_back(text[i]);
++                    }
++                }
++
 +                bool log = false;
 +                {
 +                    std::lock_guard<std::mutex> lock(m_mutex);
 +                    log = m_logCount++ < kMaxLogs;
 +                }
 +                if (log)
-+                    std::fprintf(stderr, "[loadfile:HLE] fungsi=0x%x kirim=%u terima=%u (dijawab sukses)\n",
-+                                 request.function, request.send.size, request.receive.size);
++                    std::fprintf(stderr, "[loadfile:HLE] fungsi=0x%x kirim=%u terima=%u teks=\"%s\"\n",
++                                 request.function, request.send.size, request.receive.size, path.c_str());
 +
-+                const std::array<uint32_t, 4> zeros{};
-+                (void)writeRpcWords(m_host, request.receive, zeros);
++                std::array<uint32_t, 4> reply{};
++                if (request.function == 0u)
++                    reply[0] = 1u;
++                (void)writeRpcWords(m_host, request.receive, reply);
 +                return result;
 +            }
 +
