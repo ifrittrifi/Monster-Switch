@@ -1,8 +1,8 @@
 diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
-index e60e0ba..99a0f87 100644
+index e60e0ba..b6a1ea7 100644
 --- a/ps2xRuntime/src/lib/ps2_runtime.cpp
 +++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
-@@ -89,6 +89,11 @@ struct ProgramHeader
+@@ -89,6 +89,25 @@ struct ProgramHeader
      uint32_t align;
  };
  
@@ -10,11 +10,25 @@ index e60e0ba..99a0f87 100644
 +std::atomic<uint32_t> g_ps2DebugPcNext{0};
 +extern "C" uint32_t ps2_debug_pc_sample(uint32_t index) { return g_ps2DebugPcRing[index & 255u].load(std::memory_order_relaxed); }
 +extern "C" uint32_t ps2_debug_pc_count(void) { return g_ps2DebugPcNext.load(std::memory_order_relaxed); }
++static PS2Runtime *g_ps2DebugRuntime = nullptr;
++extern "C" void ps2_debug_dump_threads(void)
++{
++    if (!g_ps2DebugRuntime) return;
++    const auto snap = g_ps2DebugRuntime->eeScheduler().snapshot();
++    fprintf(stderr, "  [thread] berjalan=%d total=%zu cycle=%llu\n", snap.runningThreadId, snap.threads.size(), (unsigned long long)snap.eeCycle);
++    for (const auto &t : snap.threads)
++        fprintf(stderr, "  [thread] id=%d status=%d wait=%d waitId=%d pc=0x%08x ra=0x%08x entry=0x%08x prio=%d susp=%d\n",
++                t.id, (int)t.status, (int)t.waitReason, t.waitId, t.pc, t.ra, t.entry, t.currentPriority, t.suspendCount);
++    for (const auto &m : snap.semaphores)
++        fprintf(stderr, "  [sema] id=%d count=%d max=%d waiters=%u\n", m.id, m.count, m.maxCount, m.waiters);
++    for (const auto &e : snap.eventFlags)
++        fprintf(stderr, "  [evflg] id=%d bits=0x%x waiters=%u\n", e.id, e.bits, e.waiters);
++}
 +
  namespace
  {
      constexpr uint32_t kGuestHeapDefaultBase = 0x00100000u;
-@@ -104,6 +109,7 @@ namespace
+@@ -104,6 +123,7 @@ namespace
      constexpr uint32_t EXCEPTION_VECTOR_TLB_REFILL = 0x80000000u;
      constexpr uint32_t EXCEPTION_VECTOR_BOOT = 0xBFC00200u;
  
@@ -22,7 +36,7 @@ index e60e0ba..99a0f87 100644
      struct DispatchHistory
      {
          std::array<uint32_t, 64> pcs{};
-@@ -157,6 +163,7 @@ namespace
+@@ -157,6 +177,7 @@ namespace
  
      void pushDispatchPc(uint32_t pc)
      {
@@ -30,3 +44,11 @@ index e60e0ba..99a0f87 100644
          DispatchHistory &h = g_dispatchHistory;
          h.pcs[h.next] = pc;
          h.next = (h.next + 1u) % static_cast<uint32_t>(h.pcs.size());
+@@ -2488,6 +2509,7 @@ void PS2Runtime::run()
+         ThreadNaming::SetCurrentThreadName("GameThread");
+         try
+         {
++            g_ps2DebugRuntime = this;
+             m_eeScheduler->reset(m_memory.getRDRAM(), m_cpuContext);
+             m_eeScheduler->run();
+             uint32_t pc = m_debugPc.load(std::memory_order_relaxed);

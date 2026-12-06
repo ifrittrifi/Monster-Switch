@@ -27,6 +27,7 @@ std::atomic<unsigned> frameCount{0}, uploadCount{0};
 // Detak tiap 5 detik dari loop tampilan (tanpa thread tambahan).
 extern "C" uint32_t ps2_debug_pc_sample(uint32_t);
 extern "C" uint32_t ps2_debug_pc_count(void);
+extern "C" void ps2_debug_dump_threads(void);
 
 // Fungsi guest yang paling sering dipanggil sejak detak terakhir (petunjuk loop tunggu).
 void printHotFunctions() {
@@ -61,6 +62,7 @@ void heartbeat() {
     t += 5;
     fprintf(stderr, "[detak] t=%ds frame_ditampilkan=%u tekstur_diperbarui=%u\n", t, frameCount.load(), uploadCount.load());
     printHotFunctions();
+    ps2_debug_dump_threads();
 }
 
 MesaBo2Context ctx;
