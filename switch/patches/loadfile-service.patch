@@ -37,10 +37,10 @@ index f0da295..aed929f 100644
  }
 diff --git a/ps2xIOP/src/modules/loadfile.cpp b/ps2xIOP/src/modules/loadfile.cpp
 new file mode 100644
-index 0000000..053b358
+index 0000000..c4431e2
 --- /dev/null
 +++ b/ps2xIOP/src/modules/loadfile.cpp
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,157 @@
 +#include "module_factories.h"
 +#include "rpc_reply.h"
 +
@@ -160,6 +160,13 @@ index 0000000..053b358
 +                    }
 +                    else if (request.sid == 0x80000001u && request.function == 0u) // open
 +                        reply[0] = m_fd++;
++                    else if (request.sid == 0x8000059Cu) // cdvd disk ready: SCECdComplete
++                        reply[0] = 2u;
++                    else if (request.sid == 0x80000595u && request.function == 14u) // N-cmd disk ready
++                        reply[0] = 2u;
++                    else if (request.sid == 0x80000593u) // cdvd S-command (nilai seperti Downhill-NX)
++                        reply[0] = request.function == 3u ? 0x14u : request.function == 4u ? 0u
++                                 : request.function == 12u ? 0x0Au : 1u;
 +                }
 +                if (log)
 +                    std::fprintf(stderr, "[bios-stub] sid=0x%08x fungsi=0x%x kirim=%u terima=%u\n",
@@ -169,9 +176,10 @@ index 0000000..053b358
 +            }
 +
 +        private:
-+            static constexpr std::array<uint32_t, 9> kSids{
++            static constexpr std::array<uint32_t, 15> kSids{
 +                0x80000001u, 0x80000003u, 0x80000100u, 0x80000592u, 0x80000593u,
-+                0x80000595u, 0x80000597u, 0x8000059Cu, 0x80000594u};
++                0x80000595u, 0x80000597u, 0x8000059Cu, 0x80000594u,
++                0x80000101u, 0x80000901u, 0x80000902u, 0x80000903u, 0x80000904u, 0x80000905u};
 +            IopHost &m_host;
 +            std::mutex m_mutex;
 +            uint32_t m_logCount = 0u;
